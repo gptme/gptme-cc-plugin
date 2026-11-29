@@ -1,5 +1,5 @@
 ---
-name: gptme-review
+name: review
 description: >
   Run a multi-lens code review via gptme on the current git diff or a specific
   file. Use when the user invokes /gptme:review or asks for a gptme-style
@@ -37,20 +37,32 @@ if [ -z "$DIFF" ]; then
   exit 0
 fi
 
-gptme --non-interactive \
-  "Review the following code changes. Run three passes: (1) correctness — logic bugs, broken invariants; (2) security — unsafe input handling, secret leakage; (3) test coverage — missing regression tests, unverified edge cases. For each finding include: file, line, severity (high/medium/low), and a concrete fix hint. Output findings as a markdown list ordered by severity." \
-  - \
-  "$DIFF"
+printf '%s\n' "$DIFF" | GPTME_DISABLE_PATH_INCLUDE=1 \
+  gptme --non-interactive -t none --workspace @log \
+  "Review the code changes provided on stdin. Run three passes: (1) correctness — logic bugs, broken invariants; (2) security — unsafe input handling, secret leakage; (3) test coverage — missing regression tests, unverified edge cases. For each finding include: file, line, severity (high/medium/low), and a concrete fix hint. Output findings as a markdown list ordered by severity."
 ```
 
 ## Review a specific file
 
 ```bash
-gptme --non-interactive \
-  "Review this file for bugs, security issues, and missing test coverage. Output findings as a markdown list ordered by severity." \
-  - \
-  "$(cat path/to/file.py)"
+GPTME_DISABLE_PATH_INCLUDE=1 \
+  gptme --non-interactive -t none --workspace @log \
+  "Review the file provided on stdin for bugs, security issues, and missing test coverage. Output findings as a markdown list ordered by severity." \
+  < path/to/file.py
 ```
+
+## Safety: the reviewed code is untrusted
+
+`--non-interactive` implies `--no-confirm`, so any tool gptme has would run
+without asking. Keep all of these when adapting the commands above:
+
+- `-t none`: no shell or file tools. A review needs none, and a malicious diff
+  must not be able to get shell commands executed.
+- Pass the diff or file on **stdin**, not as a prompt argument. A separate prompt
+  that starts with `/` is run as a gptme command.
+- `GPTME_DISABLE_PATH_INCLUDE=1`: `@path` references and URLs in the reviewed
+  text are not expanded into the prompt.
+- `--workspace @log`: the repository's `gptme.toml` is not loaded.
 
 ## Tips
 
