@@ -56,6 +56,11 @@ To try a local checkout without installing, run `claude --plugin-dir /path/to/gp
 /gptme:run "find all TODO comments in this repo and create GitHub issues for each"
 ```
 
+**No confirmation prompts.** This runs `gptme --non-interactive`, which implies
+`--no-confirm`: gptme runs shell and file tools without asking, with your user's
+permissions. Only delegate tasks you would let run unattended, and do not paste
+untrusted text into the task.
+
 ### Multi-lens code review
 
 ```
@@ -63,6 +68,7 @@ To try a local checkout without installing, run `claude --plugin-dir /path/to/gp
 ```
 
 Runs gptme with three independent review passes (correctness, security, test coverage) on your current `git diff HEAD`.
+gptme gets no shell or file tools for a review (`-t none`), so the code under review cannot make it run commands.
 
 ### Load workspace context
 
